@@ -1,0 +1,48 @@
+{
+  "builders": [
+    {
+      "type": "vsphere-iso",
+
+      "vcenter_server":      "{{user `vcenter_server`}}",
+      "username":            "{{user `username`}}",
+      "password":            "{{user `password`}}",
+      "insecure_connection": "true",
+      "datacenter": "{{user `datacenter`}}",
+      "vm_name": "{{user `template_name`}}",
+      "notes": "Build via Packer",
+      "cluster": "{{user `cluster`}}",
+      "host": "{{user `host`}}",
+      "datastore": "{{user `datastore`}}",
+      "network": "{{user `network`}}",
+      "resource_pool": "",
+
+      "guest_os_type": "rhel7_64Guest",
+
+      "ssh_username": "root",
+      "ssh_password": "{{ ssh_build_password }}",
+
+      "CPUs":             2,
+      "CPU_limit":       -1,
+      "RAM":              4096,
+      "RAM_reserve_all": false,
+      "folder": "{{user `folder`}}",
+
+      "convert_to_template": true,
+
+      "disk_controller_type":  "pvscsi",
+      "disk_size":        61440,
+      "disk_thin_provisioned": false,
+
+      "network_card": "vmxnet3",
+
+      "iso_paths": [
+        "{{user `iso_paths`}}"
+      ],
+
+      "floppy_files": [
+        "ks.cfg"
+      ],
+      "boot_command": " <esc> <wait> text inst.ks=hd:fd0:/ks.cfg <enter> "
+          }
+  ]
+}

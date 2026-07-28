@@ -1,0 +1,146 @@
+---
+- hosts: localhost
+  gather_facts: no
+  tasks:
+  - name: Se o Datacenter for Alphaville
+    set_fact:
+      vcenter_server: "vcenter2.example.local"
+      cluster: "CORP-PRD-LINUX"
+      host: "esxi-alphaville-07.example.local"
+      datastore: "3PAR-DT06"
+      network: "ID24-HML-CORPORATIVO-10.22.24.0"
+      folder: "TEMPLATES"
+      build_file: "build.json"
+    when: datacenter == "Alphaville"
+
+  - name: Se o Datacenter for SP
+    set_fact:
+      vcenter_server: "vcenter1.example.local"
+      cluster: "TIVIT-SP-LINUX"
+      host: "esxi-sp-07.example.local"
+      datastore: "MIDLAND_DATASTORE_FC_10"
+      network: "ID7-10.18.1.0%2f24-PRODUCAO"
+      folder: "TEMPLATES/LINUX"
+      build_file: "build-sp.json"
+    when: datacenter == "SP"
+
+  - name: Se o Datacenter for RJ
+    set_fact:
+      vcenter_server: "vcenter3.example.local"
+      cluster: "DR-ESX65-LINUX"
+      host: "esxi-rj-06.example.local"
+      datastore: "PARADISE_DATASTORE_FC_13"
+      network: "ID6-10.18.0.0%2f24-PRODUCAO"
+      folder: "TEMPLATES"
+    when: datacenter == "RJ"
+
+  - name: Se for RedHat 6
+    set_fact:
+      ks_file: "ks6.cfg"
+      build_file: "build-rhel6-sp.json"
+    when: SO == "RHEL 6"
+
+  - name: Se for RedHat 7
+    set_fact:
+      ks_file: "ks7.cfg"
+      build_file: "build-rhel7-sp.json"
+    when: SO == "RHEL 7"
+
+  - name: Se for RedHat 7 NEW
+    set_fact:
+      ks_file: "ks7_new.cfg"
+      build_file: "build-rhel7-sp.json"
+    when: SO == "RHEL 7 NEW"
+
+  - name: Se for RedHat 8
+    set_fact:
+      ks_file: "ks8.cfg"
+    when: SO == "RHEL 8"
+
+  - name: Se for RedHat 8 NT
+    set_fact:
+      ks_file: "ks8_2.cfg"
+      build_file: "build-rhel8-sp2.json"
+    when: SO == "RHEL 8 NT"
+
+  - name: Install unzip
+    yum:
+      name: unzip
+      state: installed
+    become: yes
+  - name: Install Packer
+    unarchive:
+      src: https://releases.hashicorp.com/packer/{{packer_version}}/packer_{{packer_version}}_linux_amd64.zip
+      dest: /usr/local/bin/
+      remote_src: yes
+      mode: u+rwx,g+xr,o+x
+      creates: /usr/local/bin/packer
+    become: yes
+
+  - name: Verificar se plugin esta instalado
+    stat:
+      path: /usr/local/bin/packer-builder-vsphere-iso.linux
+    register: plugin
+  - name: Install Plugin vsphere-iso
+    get_url:
+      url: https://github.com/jetbrains-infra/packer-builder-vsphere/releases/download/{{plugin_build_vsphere_version}}/packer-builder-vsphere-iso.linux
+      dest: /usr/local/bin/
+      mode: u+rwx,g+xr,o+x
+    when: plugin.stat.exists == false
+    become: yes
+
+  - name: create temporary build directory
+    tempfile:
+      state: directory
+      suffix: packer
+    register: workdir
+
+  - name: Cria arquivo vars
+    copy:
+      dest: "{{workdir.path}}/vars.json"
+      content: |
+        {
+          "vcenter_server": "{{vcenter_server}}",
+          "username": "{{username}}",
+          "password": "{{password}}",
+          "insecure_connection": "true",
+          "datacenter": "{{datacenter}}",
+          "cluster": "{{cluster}}",
+          "host": "{{host}}",
+          "datastore": "{{datastore}}",
+          "network": "{{network}}",
+          "iso_paths": "{{iso_paths}}",
+          "folder": "{{folder}}",
+          "template_name": "{{template_name}}"
+        }
+
+  - name: copia template
+    copy:
+      src: "{{build_file}}"
+      dest: "{{workdir.path}}/build.json"
+  - name: copia ks file
+    copy:
+      src: "{{ks_file}}"
+      dest: "{{workdir.path}}/ks.cfg"
+
+  - name: Valida execucao
+    shell: /usr/local/bin/packer validate -var-file="{{workdir.path}}/vars.json" "{{workdir.path}}/build.json"
+    register: validate
+  - debug:
+      var: validate.stdout
+
+  - debug:
+      msg: "Voce tem 60 seg para abrir o  vsphere e:
+        1 - Ache a VM {{template_name}} |
+        2 - Acesse o console |
+        3 - apert o TAB |
+        4 - Digite ks=hd:fd0://ks.cfg"
+    when: datacenter == "Alphaville"
+
+  - name: Criando a imagem...isso pode demorar um pouco...café ?
+    shell: /usr/local/bin/packer build -force -var-file="{{workdir.path}}/vars.json" "{{workdir.path}}/build.json"
+    args:
+      chdir: "{{workdir.path}}"
+    register: build
+  - debug:
+      var: build.stdout

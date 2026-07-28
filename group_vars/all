@@ -1,0 +1,24 @@
+packer_version: 1.4.1
+plugin_build_vsphere_version: v2.3
+template_name: "base-rhel8N"
+
+#iso_paths: "[3PAR-DT01] ISO/Linux/rhel-server-7.6-x86_64-dvd.iso"
+#iso_paths: "[MIDLAND_ISO_01] RedHat/rhel-server-7.4-x86_64-dvd.iso"
+#iso_paths: "[LASVEGAS_DATASTORE_FC_01] ISO/CentOS-7-x86_64-Minimal-1810.iso"
+iso_paths: "[MIDLAND_ISO_01] RedHat/rhel-server-8.0-x86_64-dvd.iso"
+
+
+datacenter: RJ
+username: "SVC_Ansible_Tower@orizon.local"
+password: ""
+env: ""
+ks_file: "ks.cfg"
+build_file: "build.json"
+
+#vcenter_server: "sintra01.orizon.local"
+#notes: "Build via Packer"
+#cluster: "CORP-PRD-LINUX"
+#host: "bari-07.orizon.local"
+#datastore: "3PAR-DT06"
+#network: "ID24-HML-CORPORATIVO-172.22.24.0"
+#folder: "TEMPLATES"
